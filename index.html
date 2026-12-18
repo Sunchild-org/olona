@@ -7320,7 +7320,7 @@ function burst(holder) {
    Changing looks: the opening played backwards, then forwards. The colour
    leaves the old look, her pattern lines come back over the grey dress, the
    picture dims to black, and the next look draws its pattern and takes its colour.
-   It plays through the four looks once, then stops on the last one.
+   It plays through the four looks and goes round again, until paused.
    ========================================================= */
 
 // when each part of the opening starts, in seconds
@@ -7630,10 +7630,9 @@ function setCaption(index) {
 
 function setPauseButton() {
   const button = $("#capPause");
-  const atEnd = film.index === SHOW.length - 1;
   button.classList.toggle("paused", !film.playing);
   button.setAttribute("aria-pressed", String(!film.playing));
-  button.setAttribute("aria-label", film.playing ? "Pause motion" : (atEnd ? "Play the looks again" : "Play motion"));
+  button.setAttribute("aria-label", film.playing ? "Pause motion" : "Play motion");
 }
 
 /* ---------- the logo's cloth ----------
@@ -7721,12 +7720,7 @@ function endOpening() {
 function queueNext() {
   clearTimeout(film.timer);
   if (!film.playing || film.away || !film.opened) return;
-  if (film.index === SHOW.length - 1) {
-    // four looks once, then she stays on the last one
-    film.playing = false;
-    setPauseButton();
-    return;
-  }
+  // goTo wraps round, so after the last look the film comes back to the first
   film.timer = setTimeout(() => goTo(film.index + 1, 1, true), SETTINGS.heroSeconds * 1000);
 }
 
@@ -7875,11 +7869,7 @@ function watchFilm() {
       clearTimeout(film.timer);
     } else {
       film.playing = true;
-      if (film.index === SHOW.length - 1) {
-        goTo(0, 1);
-      } else {
-        queueNext();
-      }
+      queueNext();
     }
     setPauseButton();
   });
