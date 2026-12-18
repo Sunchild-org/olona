@@ -680,6 +680,14 @@ body.no-tags .tag {
   height: var(--ch, 100%);
 }
 
+/* phone: the top edge of the photo melts into the black header area */
+@media (max-width: 1023px) {
+  .canvas {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 7%);
+  }
+}
+
 .canvas img {
   position: absolute;
   inset: 0;
@@ -7586,6 +7594,9 @@ function buildFilm() {
   watchFilm();
 }
 
+// how much of the phone frame is left clear above the photo (a fraction of its height)
+const PHONE_HEADROOM = 0.08;
+
 // size each photo to cover the frame, keeping the dress in the middle
 function fitFilm() {
   const fw = film.box.clientWidth;
@@ -7594,11 +7605,15 @@ function fitFilm() {
   film.layers.forEach(layer => {
     const p = PATTERNS[layer.dataset.id];
     const [w, h] = p.size;
-    const scale = Math.max(fw / w, fh / h);
+    // on a phone the photo is drawn a little smaller and sits lower, so there
+    // is clear space above the head (the bottom runs past the frame and fades out)
+    const phone = window.matchMedia("(max-width: 1023px)").matches;
+    const room = phone ? PHONE_HEADROOM : 0;
+    const scale = Math.max(fw / w, fh * (1 - room) / h);
     const cw = w * scale;
     const ch = h * scale;
     const left = clamp(fw / 2 - p.origin[0] * scale, fw - cw, 0);
-    const top = clamp(fh / 2 - p.origin[1] * scale, fh - ch, 0);
+    const top = phone ? fh * room : clamp(fh / 2 - p.origin[1] * scale, fh - ch, 0);
     const canvas = layer.querySelector(".canvas");
     canvas.style.setProperty("--cx", left.toFixed(1) + "px");
     canvas.style.setProperty("--cy", top.toFixed(1) + "px");
